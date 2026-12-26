@@ -1,0 +1,29 @@
+# Render Blueprint · 反思墙
+# 用法：把本项目推到 GitHub 后，在 Render 控制台选择 New → Blueprint，选中本仓库即可。
+# 注意：SQLite 数据库和上传的图片都存放在持久磁盘 /var/data，持久磁盘仅付费实例（Starter 及以上）支持。
+services:
+  - type: web
+    name: reflection-wall
+    runtime: node
+    region: singapore
+    plan: starter
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR
+        value: /var/data
+      # 以下 AI 变量不写死在仓库里，Blueprint 创建时由 Render 提示填写
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        value: https://api.openai.com/v1
+      - key: AI_MODEL
+        value: gpt-4o-mini
+    disk:
+      name: reflection-wall-data
+      mountPath: /var/data
+      sizeGB: 1

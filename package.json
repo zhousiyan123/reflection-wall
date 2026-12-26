@@ -1,0 +1,13 @@
+{
+  "name": "reflection-wall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "反思墙 · 每日/每月/每年反思、公开或匿名分享、时间胶囊、AI 反思教练、共鸣墙与成长轨迹",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
