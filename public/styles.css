@@ -1,13 +1,13 @@
 /* 反思墙 · 五色糖果手账视觉系统（绿 / 粉 / 黄 / 橙 / 蓝） */
 :root {
-  --bg: #fff9f4;
-  --bg-deep: #fff2e8;
+  --bg: #fff3f8;
+  --bg-deep: #ffe8f1;
   --card: #ffffff;
   --ink: #473c37;
-  --ink-soft: #6d6059;
-  --muted: #a3948c;
-  --line: #f5e6dc;
-  --line-strong: #ead6c7;
+  --ink-soft: #6d5c64;
+  --muted: #a58c99;
+  --line: #f9dfea;
+  --line-strong: #f0c8d8;
 
   /* 五色 */
   --green: #4e9e7e;
@@ -61,15 +61,15 @@ html, body { margin: 0; padding: 0; }
 ::selection { background: var(--pink-soft); color: var(--pink-deep); }
 body {
   background:
-    repeating-linear-gradient(0deg, rgba(244, 167, 185, 0.07) 0 16px, transparent 16px 32px),
-    repeating-linear-gradient(90deg, rgba(244, 167, 185, 0.07) 0 16px, transparent 16px 32px),
-    radial-gradient(rgba(226, 122, 147, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
-    radial-gradient(640px 440px at 6% -8%, rgba(244, 167, 185, 0.30), transparent 62%),
-    radial-gradient(560px 400px at 98% 2%, rgba(247, 214, 116, 0.30), transparent 60%),
-    radial-gradient(600px 440px at 94% 98%, rgba(143, 189, 232, 0.28), transparent 62%),
-    radial-gradient(540px 400px at 2% 92%, rgba(124, 198, 162, 0.28), transparent 60%),
-    radial-gradient(460px 340px at 52% 44%, rgba(246, 169, 123, 0.10), transparent 70%),
-    var(--bg);
+    repeating-linear-gradient(0deg, rgba(240, 130, 165, 0.10) 0 18px, transparent 18px 36px),
+    repeating-linear-gradient(90deg, rgba(240, 130, 165, 0.10) 0 18px, transparent 18px 36px),
+    radial-gradient(rgba(255, 255, 255, 0.5) 1.5px, transparent 1.5px) 0 0 / 26px 26px,
+    radial-gradient(700px 480px at 8% -6%, rgba(255, 182, 206, 0.55), transparent 62%),
+    radial-gradient(560px 420px at 96% 6%, rgba(255, 224, 170, 0.45), transparent 60%),
+    radial-gradient(620px 460px at 92% 96%, rgba(185, 220, 250, 0.45), transparent 62%),
+    radial-gradient(560px 420px at 4% 90%, rgba(180, 228, 205, 0.42), transparent 60%),
+    radial-gradient(480px 340px at 52% 44%, rgba(246, 169, 123, 0.12), transparent 70%),
+    #ffeef5;
   color: var(--ink);
   font-family: var(--sans);
   font-size: 15px;
@@ -95,11 +95,12 @@ img { max-width: 100%; display: block; }
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-mark {
-  width: 38px; height: 38px; border-radius: 14px; display: grid; place-items: center;
-  background: linear-gradient(135deg, #f4a7b9 0%, #f7d774 32%, #f6a97b 58%, #8fbde8 82%, #7cc6a2 100%);
-  color: #fff; font-family: var(--serif); font-size: 20px; font-weight: 700;
-  box-shadow: 0 4px 12px rgba(226, 122, 147, 0.25), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  width: 42px; height: 42px; border-radius: 16px; display: grid; place-items: center; flex: none;
+  background: #fff; padding: 2px;
+  box-shadow: 0 4px 12px rgba(226, 122, 147, 0.22), inset 0 0 0 1.5px #fbd7e2;
 }
+.brand-mark svg { width: 100%; height: 100%; display: block; }
+.brand:hover .brand-mark { animation: wiggle 0.6s ease; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-name { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: 2px; color: var(--ink); }
 .brand-sub { font-size: 10px; letter-spacing: 2.4px; color: var(--muted); text-transform: uppercase; }
@@ -414,22 +415,31 @@ img { max-width: 100%; display: block; }
 #view[data-page="me"] .section-title::before { background: var(--pink); }
 #view[data-page="write"] .section-title::before { background: var(--day-main); }
 
-/* 可爱背景装饰 + 卡通贴纸动画 */
+/* 抠图卡通角色 + 可爱动画 */
 .bg-decor { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-@keyframes floaty { 0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); } 50% { transform: translateY(-10px) rotate(calc(var(--rot, 0deg) + 2deg)); } }
+@keyframes floaty { 0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); } 50% { transform: translateY(-12px) rotate(calc(var(--rot, 0deg) + 3deg)); } }
+@keyframes sway { 0%, 100% { transform: rotate(calc(var(--rot, 0deg) - 5deg)); } 50% { transform: rotate(calc(var(--rot, 0deg) + 5deg)); } }
+@keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1) rotate(var(--rot, 0deg)); } 30% { transform: translateY(-14px) scale(0.98, 1.03) rotate(calc(var(--rot, 0deg) + 2deg)); } 55% { transform: translateY(0) scale(1.04, 0.96) rotate(var(--rot, 0deg)); } 75% { transform: translateY(-5px) scale(1, 1) rotate(calc(var(--rot, 0deg) - 2deg)); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(var(--rot, 0deg)); } 25% { transform: rotate(calc(var(--rot, 0deg) - 8deg)); } 50% { transform: rotate(calc(var(--rot, 0deg) + 7deg)); } 75% { transform: rotate(calc(var(--rot, 0deg) - 4deg)); } }
 @keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.7; } 50% { transform: scale(1.18) rotate(8deg); opacity: 1; } }
-@keyframes bob { 0%, 100% { transform: translateX(-50%) rotate(-4deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-2deg) translateY(-6px); } }
+@keyframes bob { 0%, 100% { transform: translateX(-50%) rotate(-3deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-1deg) translateY(-6px); } }
 .deco {
-  position: absolute; width: 88px; height: 88px; object-fit: cover; border-radius: 26px;
-  border: 3px solid #fff; box-shadow: 0 10px 24px rgba(226, 122, 147, 0.18);
-  opacity: 0.88; animation: floaty 6s ease-in-out infinite;
+  position: absolute; height: auto; transform-origin: 50% 88%;
+  filter: drop-shadow(0 10px 14px rgba(214, 110, 140, 0.22));
+  opacity: 0.96; pointer-events: none; user-select: none;
 }
-.deco.d1 { left: 1.4%; top: 22%; --rot: -6deg; width: 96px; height: 96px; animation-duration: 7s; }
-.deco.d2 { right: 1.2%; top: 15%; --rot: 5deg; animation-delay: -2s; }
-.deco.d3 { left: 1.2%; bottom: 12%; --rot: 4deg; animation-delay: -3.5s; width: 92px; height: 92px; }
-.deco.d4 { right: 1.4%; bottom: 16%; --rot: -5deg; width: 112px; height: 76px; animation-delay: -1s; }
-.deco.d5 { right: 5%; top: 47%; --rot: 7deg; width: 70px; height: 70px; animation-delay: -4.5s; opacity: 0.8; }
-.deco.d6 { left: 4.5%; top: 52%; --rot: -4deg; width: 86px; height: 52px; animation-delay: -2.5s; opacity: 0.82; }
+.deco.sway { animation: sway 4.8s ease-in-out infinite; }
+.deco.hop { animation: hop 3.8s ease-in-out infinite; }
+.deco.floaty { animation: floaty 5.6s ease-in-out infinite; }
+.deco.wiggle { animation: wiggle 4.4s ease-in-out infinite; }
+.deco.d1 { left: 1.2%; top: 20%; width: 128px; --rot: -5deg; animation-delay: -1.2s; }
+.deco.d2 { right: 1.0%; top: 14%; width: 96px; --rot: 4deg; animation-delay: -2.2s; }
+.deco.d3 { left: 1.0%; bottom: 10%; width: 104px; --rot: 3deg; animation-delay: -3.2s; }
+.deco.d4 { right: 1.2%; bottom: 15%; width: 132px; --rot: -3deg; animation-delay: -0.8s; }
+.deco.d5 { right: 5.2%; top: 46%; width: 76px; --rot: 6deg; animation-delay: -2.8s; opacity: 0.92; }
+.deco.d6 { left: 4.6%; top: 50%; width: 104px; --rot: -4deg; animation-delay: -1.8s; opacity: 0.94; }
+.deco.d7 { left: 12%; top: 8%; width: 72px; --rot: 5deg; animation-delay: -3.8s; opacity: 0.9; }
+.deco.d8 { right: 10%; top: 76%; width: 72px; --rot: -5deg; animation-delay: -0.4s; opacity: 0.9; }
 .deco-emoji { position: absolute; font-size: 26px; opacity: 0.8; animation: twinkle 3.6s ease-in-out infinite; filter: drop-shadow(0 3px 6px rgba(226, 122, 147, 0.18)); }
 .deco-emoji.e1 { left: 8%; top: 13%; }
 .deco-emoji.e2 { right: 11%; top: 9%; animation-delay: -1.2s; font-size: 34px; }
@@ -438,36 +448,39 @@ img { max-width: 100%; display: block; }
 .deco-emoji.e5 { left: 6%; top: 38%; animation-delay: -2.8s; }
 .deco-emoji.e6 { right: 10%; bottom: 8%; animation-delay: -1.7s; }
 
-/* 页面内卡通贴纸 */
+/* 页面内卡通角色（抠图透明贴纸） */
 .auth-wrap .card { position: relative; margin-top: 36px; overflow: visible; padding-top: 48px; }
 .auth-mascot {
-  position: absolute; top: -36px; left: 50%; width: 72px; height: 72px; object-fit: cover;
-  border-radius: 22px; border: 3px solid #fff; box-shadow: 0 8px 20px rgba(226, 122, 147, 0.24);
-  transform: translateX(-50%) rotate(-4deg); animation: bob 4.2s ease-in-out infinite;
+  position: absolute; top: -52px; left: 50%; width: 98px; height: auto;
+  transform: translateX(-50%) rotate(-3deg); transform-origin: 50% 90%;
+  filter: drop-shadow(0 8px 12px rgba(214, 110, 140, 0.24)); animation: bob 4.2s ease-in-out infinite;
 }
 .prompt-mascot {
-  position: absolute; right: 14px; bottom: 14px; width: 64px; height: 64px; object-fit: cover;
-  border-radius: 18px; border: 2.5px solid #fff; box-shadow: 0 6px 14px rgba(226, 122, 147, 0.22);
-  --rot: 4deg; transform: rotate(4deg); animation: floaty 5s ease-in-out infinite; z-index: 1;
+  position: absolute; right: 10px; bottom: 8px; width: 96px; height: auto; z-index: 1;
+  transform-origin: 50% 88%; filter: drop-shadow(0 8px 10px rgba(214, 110, 140, 0.22));
+  animation: sway 4.6s ease-in-out infinite;
 }
-.prompt-card .row { padding-right: 78px; }
 .reflect-note { position: relative; }
 .note-mascot {
-  position: absolute; right: 12px; top: 12px; width: 50px; height: 50px; object-fit: cover;
-  border-radius: 15px; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(226, 122, 147, 0.2);
-  --rot: -5deg; transform: rotate(-5deg); animation: floaty 5.5s ease-in-out infinite;
+  position: absolute; right: 8px; top: 4px; width: 64px; height: auto;
+  transform-origin: 50% 90%; filter: drop-shadow(0 5px 8px rgba(214, 110, 140, 0.2));
+  animation: sway 5.2s ease-in-out infinite;
 }
-.reflect-note .eyebrow, .reflect-note .reflect-quote { padding-right: 56px; }
-.compose-side { position: relative; padding-bottom: 96px; }
+.reflect-note .eyebrow, .reflect-note .reflect-quote { padding-right: 68px; }
+.compose-side { position: relative; padding-bottom: 132px; }
+.compose-side > p.small.muted { padding-right: 84px; }
 .side-mascot {
-  position: absolute; right: 16px; bottom: 14px; width: 64px; height: 64px; object-fit: cover;
-  border-radius: 18px; border: 2.5px solid #fff; box-shadow: 0 6px 14px rgba(226, 122, 147, 0.22);
-  --rot: 5deg; transform: rotate(5deg); animation: floaty 4.6s ease-in-out infinite;
+  position: absolute; right: 14px; bottom: 8px; width: 66px; height: auto;
+  transform-origin: 50% 90%; filter: drop-shadow(0 6px 10px rgba(214, 110, 140, 0.22));
+  animation: hop 4s ease-in-out infinite;
 }
 .empty-mascot {
-  width: 126px; height: 92px; object-fit: cover; border-radius: 24px; margin: 0 auto 12px;
-  border: 3px solid #fff; box-shadow: 0 8px 20px rgba(226, 122, 147, 0.18); display: block;
+  width: 150px; height: auto; margin: 0 auto 10px; display: block;
+  transform-origin: 50% 90%; filter: drop-shadow(0 8px 12px rgba(214, 110, 140, 0.2));
+  animation: sway 4.8s ease-in-out infinite;
 }
+.mascot-click { cursor: pointer; }
+.mascot-click.hop-now { animation: hop 0.55s ease !important; }
 
 /* 验证码 / 绑定手机号 */
 .code-row { display: flex; gap: 8px; align-items: center; }
@@ -476,13 +489,13 @@ img { max-width: 100%; display: block; }
 .bind-box { background: var(--bg); border-radius: 16px; padding: 12px 14px; border: 1px dashed var(--line-strong); }
 
 @media (max-width: 1180px) {
-  .deco.d1, .deco.d5, .deco.d6, .deco-emoji.e1, .deco-emoji.e5 { display: none; }
+  .deco.d1, .deco.d5, .deco.d6, .deco.d7, .deco.d8, .deco-emoji.e1, .deco-emoji.e5 { display: none; }
 }
 @media (max-width: 960px) {
   .bg-decor { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .deco, .deco-emoji, .auth-mascot, .prompt-mascot, .note-mascot, .side-mascot { animation: none !important; }
+  .deco, .deco-emoji, .auth-mascot, .prompt-mascot, .note-mascot, .side-mascot, .empty-mascot, .brand:hover .brand-mark { animation: none !important; }
 }
 
 /* 响应式 */
@@ -510,7 +523,8 @@ img { max-width: 100%; display: block; }
   .bottom-nav a.active { color: var(--day-deep); font-weight: 600; background: var(--day-soft); }
   .bottom-nav a.active .ico { filter: none; }
   .card { padding: 16px; }
-  .prompt-q { font-size: 18px; }
+  .prompt-q { font-size: 18px; padding-right: 68px; }
+  .prompt-mascot { width: 74px; right: 6px; bottom: 6px; }
   .capsule-form-grid { grid-template-columns: 1fr; }
   .toast { bottom: 86px; }
 }

@@ -197,7 +197,7 @@ async function renderWall(el) {
           <div class="eyebrow">今日一题 · ${esc(feed.prompt.date)} · ${today.emoji} ${today.name} · ${today.color}日</div>
           <div class="prompt-q">${esc(feed.prompt.question)}</div>
           <a class="btn btn-sm" href="#/write">写下我的回答 →</a>
-          <img class="prompt-mascot" src="/assets/mascots/m3.png" alt="" />
+          <img class="prompt-mascot mascot-click" src="/assets/mascots/cut/m3.png" alt="" />
         </div>
         <div class="filter-bar" style="margin-top:18px">
           <div class="filter-group">${filters.map(([k, l]) => `<span class="chip ${state.feedPeriod === k ? 'active' : ''}" data-action="filter-period" data-value="${k}">${l}</span>`).join('')}</div>
@@ -209,7 +209,7 @@ async function renderWall(el) {
         <div id="feedList">
           ${feed.items.length
             ? feed.items.map((r) => reflectionCard(r)).join('')
-            : '<div class="card empty"><img class="empty-mascot" src="/assets/mascots/m9.png" alt="" />墙上还很安静，来写下第一篇公开反思吧。<br/><br/><a class="btn btn-accent btn-sm" href="#/write">写一笔</a></div>'}
+            : '<div class="card empty"><img class="empty-mascot mascot-click" src="/assets/mascots/cut/m9.png" alt="" />墙上还很安静，来写下第一篇公开反思吧。<br/><br/><a class="btn btn-accent btn-sm" href="#/write">写一笔</a></div>'}
         </div>
       </div>
       <aside class="wall-side">
@@ -222,7 +222,7 @@ async function renderWall(el) {
           <div class="eyebrow">反思小语 · ${today.name}</div>
           <p class="reflect-quote">「${today.quote}」</p>
           <p class="small muted" style="margin:6px 0 0">—— ${today.quoteFrom}</p>
-          <img class="note-mascot" src="/assets/mascots/m12.png" alt="" />
+          <img class="note-mascot mascot-click" src="/assets/mascots/cut/m12.png" alt="" />
         </div>
         <div class="card">
           <div class="eyebrow">怎么玩</div>
@@ -385,7 +385,7 @@ async function renderWrite(el) {
           <button class="btn btn-accent btn-block" id="publishBtn" type="button" style="margin-top:12px">发布反思</button>
           <button class="btn btn-ghost btn-block btn-sm" id="clearBtn" type="button" style="margin-top:8px">清空重写</button>
           <p class="small muted" style="margin:12px 0 0">公开 + 匿名：大家只看到化名；公开：显示你的昵称；关闭公开：只有自己可见。</p>
-          <img class="side-mascot" src="/assets/mascots/m5.png" alt="" />
+          <img class="side-mascot mascot-click" src="/assets/mascots/cut/m5.png" alt="" />
         </div>
       </div>
     </div>`;
@@ -788,7 +788,7 @@ async function renderMe(el) {
           </div>`}
     </div>
     <div class="section-title">我的反思 <small>${total} 篇</small></div>
-    <div>${items.length ? items.map((r) => reflectionCard(r, { plain: true })).join('') : '<div class="card empty"><div class="big">📓</div>还没有反思记录，去写下第一篇吧。<br/><br/><a class="btn btn-accent btn-sm" href="#/write">写一笔</a></div>'}</div>`;
+    <div>${items.length ? items.map((r) => reflectionCard(r, { plain: true })).join('') : '<div class="card empty"><img class="empty-mascot mascot-click" src="/assets/mascots/cut/m10.png" alt="" />还没有反思记录，去写下第一篇吧。<br/><br/><a class="btn btn-accent btn-sm" href="#/write">写一笔</a></div>'}</div>`;
 
   el.querySelector('#logoutBtn').onclick = async () => {
     try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
@@ -872,7 +872,7 @@ function renderAuth(el, hint) {
   el.innerHTML = `
     <div class="auth-wrap">
       <div class="card">
-        <img class="auth-mascot" src="/assets/mascots/m4.png" alt="" />
+        <img class="auth-mascot mascot-click" src="/assets/mascots/cut/m4.png" alt="" />
         <div class="eyebrow" style="text-align:center">Reflection Wall</div>
         <h2 style="font-family:var(--serif);text-align:center;margin:8px 0 4px;font-size:24px">${titles[mode]}</h2>
         <p class="small muted" style="text-align:center;margin:0 0 18px">${esc(subs[mode] || '')}</p>
@@ -1033,6 +1033,16 @@ async function render() {
 document.addEventListener('click', (e) => {
   const m = document.getElementById('modal');
   if (e.target === m) hideModal();
+});
+/* 点一下卡通角色：蹦一下 + 说一句反思小语 */
+document.addEventListener('click', (e) => {
+  const mascot = e.target.closest('.mascot-click');
+  if (!mascot) return;
+  mascot.classList.remove('hop-now');
+  void mascot.offsetWidth;
+  mascot.classList.add('hop-now');
+  const quips = ['慢慢来，比较快～', '今天也辛苦啦，抱抱你 🤗', '记得喝口水，看看窗外 ☁️', '吾日三省吾身，慢慢来就好', '你已经在慢慢变好啦 🌱', '深呼吸，一切都会好起来的 🍀', '写一句反思，送给今天的自己 ✨'];
+  toast(quips[Math.floor(Math.random() * quips.length)]);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') hideModal();
