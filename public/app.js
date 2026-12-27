@@ -362,7 +362,7 @@ async function renderWrite(el) {
             <div class="tag-list" id="tagList"></div>
           </div>
           <div class="field">
-            <span class="field-label">配一张照片</span>
+            <span class="field-label">配图</span>
             <div class="upload-row" id="uploadRow"></div>
             <input type="file" id="photoInput" accept="image/*" multiple class="hidden" />
           </div>
