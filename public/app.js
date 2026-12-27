@@ -130,16 +130,53 @@ function compressImage(file) {
   });
 }
 
+function avatarHtml(u, cls = '', size = 0) {
+  const initial = esc(((u && u.nickname) || '匿').slice(0, 1));
+  const style = size ? ` style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px"` : '';
+  if (u && u.avatar) return `<img class="avatar img ${cls}" src="${esc(u.avatar)}" alt=""${style} />`;
+  return `<div class="avatar ${cls}"${style}>${initial}</div>`;
+}
+function compressAvatar(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const side = Math.min(iw, ih);
+        const out = Math.min(320, side);
+        const canvas = document.createElement('canvas');
+        canvas.width = out; canvas.height = out;
+        canvas.getContext('2d').drawImage(img, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, out, out);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => reject(new Error('图片读取失败'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('图片读取失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
 /* ---------------- 反思卡片 ---------------- */
 function commentsHtml(r, comments) {
   const list = comments.length
-    ? comments.map((c) => `<div class="comment">
-        <div class="avatar ${c.author.anonymous ? 'gold' : 'green'}" style="width:24px;height:24px;font-size:11px">${esc(c.author.nickname.slice(0, 1))}</div>
+    ? comments.map((c) => {
+        const ava = c.author.id
+          ? `<a class="ava-link" href="#/user/${c.author.id}" title="看看 TA 的主页">${avatarHtml(c.author, c.author.anonymous ? 'gold' : 'green', 24)}</a>`
+          : avatarHtml(c.author, c.author.anonymous ? 'gold' : 'green', 24);
+        const name = c.author.id
+          ? `<a class="author-link" href="#/user/${c.author.id}">${esc(c.author.nickname)}</a>`
+          : esc(c.author.nickname);
+        return `<div class="comment">
+        ${ava}
         <div class="comment-body">
-          <div class="comment-head"><b>${esc(c.author.nickname)}</b>${c.author.anonymous ? '<span class="badge anon">匿名</span>' : ''}<span>${fmtTime(c.createdAt)}</span></div>
+          <div class="comment-head"><b>${name}</b>${c.author.anonymous ? '<span class="badge anon">匿名</span>' : ''}<span>${fmtTime(c.createdAt)}</span></div>
           <div class="comment-text">${esc(c.content)}</div>
         </div>
-      </div>`).join('')
+      </div>`;
+      }).join('')
     : '<div class="small muted">还没有回应，来做第一个给 TA 温暖的人。</div>';
   return `${list}
     <form class="comment-form" data-comment-form="${r.id}">
@@ -160,11 +197,18 @@ function reflectionCard(r, opts = {}) {
     actions.push(`<button class="act-btn" data-action="comments" data-id="${r.id}">💬 回应${r.commentCount ? ' ' + r.commentCount : ''}</button>`);
   }
   if (r.mine && !opts.plain) actions.push(`<span class="spacer"></span><button class="act-btn danger" data-action="del-reflection" data-id="${r.id}">删除</button>`);
+  const canLink = !r.isAnonymous && !!r.author.id;
+  const avaHtml = canLink
+    ? `<a class="ava-link" href="#/user/${r.author.id}" title="看看 TA 的主页">${avatarHtml(r.author)}</a>`
+    : avatarHtml(r.author, r.isAnonymous ? 'gold' : '');
+  const nameHtml = canLink
+    ? `<a class="author-link" href="#/user/${r.author.id}">${esc(r.author.nickname)}</a>`
+    : esc(r.author.nickname);
   return `<article class="card reflection" data-ref="${r.id}" data-wd="${wdInfo.wd}">
     <div class="ref-head">
-      <div class="avatar ${r.isAnonymous ? 'gold' : ''}">${esc((r.author.nickname || '匿').slice(0, 1))}</div>
+      ${avaHtml}
       <div class="ref-author">
-        <div class="ref-name">${esc(r.author.nickname)}${r.isAnonymous ? ' <span class="badge anon">匿名</span>' : ''}${!r.isPublic ? ' <span class="badge private">仅自己</span>' : ''}</div>
+        <div class="ref-name">${nameHtml}${r.isAnonymous ? ' <span class="badge anon">匿名</span>' : ''}${!r.isPublic ? ' <span class="badge private">仅自己</span>' : ''}</div>
         <div class="ref-meta">${fmtTime(r.createdAt)}${mood ? ' · ' + mood.emoji + ' ' + mood.label : ''}</div>
       </div>
       <span class="spacer"></span>
@@ -295,10 +339,16 @@ async function renderWall(el) {
       const hint = box.querySelector(':scope > .small.muted');
       if (hint) hint.remove();
       const formEl = box.querySelector('form');
+      const newAva = (!anonymous && res.comment.author.id)
+        ? `<a class="ava-link" href="#/user/${res.comment.author.id}" title="看看 TA 的主页">${avatarHtml(res.comment.author, 'green', 24)}</a>`
+        : avatarHtml(res.comment.author, anonymous ? 'gold' : 'green', 24);
+      const newName = (!anonymous && res.comment.author.id)
+        ? `<a class="author-link" href="#/user/${res.comment.author.id}">${esc(res.comment.author.nickname)}</a>`
+        : esc(res.comment.author.nickname);
       formEl.insertAdjacentHTML('beforebegin', `<div class="comment">
-        <div class="avatar ${anonymous ? 'gold' : 'green'}" style="width:24px;height:24px;font-size:11px">${esc(res.comment.author.nickname.slice(0, 1))}</div>
+        ${newAva}
         <div class="comment-body">
-          <div class="comment-head"><b>${esc(res.comment.author.nickname)}</b>${anonymous ? '<span class="badge anon">匿名</span>' : ''}<span>刚刚</span></div>
+          <div class="comment-head"><b>${newName}</b>${anonymous ? '<span class="badge anon">匿名</span>' : ''}<span>刚刚</span></div>
           <div class="comment-text">${esc(res.comment.content)}</div>
         </div>
       </div>`);
@@ -767,13 +817,27 @@ async function renderMe(el) {
   el.innerHTML = `
     <div class="card">
       <div class="profile-head">
-        <div class="avatar lg">${esc(state.me.nickname.slice(0, 1))}</div>
+        <label class="avatar-edit" title="点击更换头像">
+          ${avatarHtml(state.me, 'lg')}
+          <input type="file" id="avatarFile" accept="image/*" hidden />
+          <span class="avatar-cam">📷</span>
+        </label>
         <div>
           <div style="font-family:var(--serif);font-size:20px;font-weight:700">${esc(state.me.nickname)}</div>
           <div class="small muted">@${esc(state.me.username)} · ${fmtDate(state.me.createdAt)} 加入</div>
         </div>
         <span class="spacer"></span>
         <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">退出登录</button>
+      </div>
+      <div class="profile-form">
+        <span class="field-label">昵称</span>
+        <input class="input" id="profNick" maxlength="16" value="${esc(state.me.nickname)}" />
+        <span class="field-label" style="margin-top:8px">基本情况 <span class="muted" style="font-weight:400">（可写可不写）</span></span>
+        <textarea class="textarea" id="profBio" maxlength="300" rows="3" placeholder="比如：来自哪里、喜欢做什么、最近在想什么、想成为怎样的人…">${esc(state.me.bio || '')}</textarea>
+        <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-accent btn-sm" id="profSave" type="button">保存资料</button>
+          <span class="small muted">别人点你的头像时，能看到这些公开信息和你公开的反思</span>
+        </div>
       </div>
       <div class="row-wrap" style="margin-top:14px">
         <span class="chip static">共 ${total} 篇反思</span>
@@ -802,6 +866,35 @@ async function renderMe(el) {
     location.hash = '#/wall';
     render();
   };
+  const avatarFile = el.querySelector('#avatarFile');
+  if (avatarFile) {
+    avatarFile.onchange = async () => {
+      const f = avatarFile.files && avatarFile.files[0];
+      if (!f) return;
+      try {
+        const dataUrl = await compressAvatar(f);
+        const res = await api('/api/me/profile', { method: 'POST', body: { avatar: dataUrl } });
+        state.me = res.user;
+        toast('头像已更新');
+        render();
+      } catch (err) { toast(err.message || '头像上传失败'); }
+    };
+  }
+  const profSave = el.querySelector('#profSave');
+  if (profSave) {
+    profSave.onclick = async () => {
+      const nickname = (el.querySelector('#profNick').value || '').trim();
+      const bio = (el.querySelector('#profBio').value || '').trim();
+      if (!nickname) { toast('昵称不能为空'); return; }
+      profSave.disabled = true;
+      try {
+        const res = await api('/api/me/profile', { method: 'POST', body: { nickname, bio } });
+        state.me = res.user;
+        toast('资料已保存');
+        render();
+      } catch (err) { toast(err.message); profSave.disabled = false; }
+    };
+  }
   const bindSend = el.querySelector('#bindSend');
   if (bindSend) {
     bindSend.onclick = async () => {
@@ -852,6 +945,36 @@ async function renderMe(el) {
       toast('已删除');
       render();
     } catch (err) { toast(err.message); }
+  };
+}
+
+/* ---------------- 用户主页（点别人头像进来） ---------------- */
+async function renderUser(el, uid) {
+  const data = await api(`/api/users/${uid}`);
+  const u = data.user;
+  const items = data.items;
+  const isMe = state.me && state.me.id === u.id;
+  const bioHtml = u.bio
+    ? `<div class="user-bio">${esc(u.bio).replace(/\n/g, '<br/>')}</div>`
+    : `<div class="small muted" style="margin-top:8px">${isMe ? '还没有写基本情况，去「我的」里补充一下吧。' : 'TA 还没有填写基本情况。'}</div>`;
+  el.innerHTML = `
+    <div class="card user-card">
+      <div class="profile-head">
+        ${avatarHtml(u, 'lg', 64)}
+        <div>
+          <div style="font-family:var(--serif);font-size:21px;font-weight:700">${esc(u.nickname)}</div>
+          <div class="small muted">${fmtDate(u.createdAt)} 加入 · 公开反思 ${items.length} 篇</div>
+        </div>
+        <span class="spacer"></span>
+        ${isMe ? '<a class="btn btn-ghost btn-sm" href="#/me">编辑资料</a>' : ''}
+      </div>
+      ${bioHtml}
+    </div>
+    <div class="section-title">${isMe ? '我的公开反思' : 'TA 的公开反思'} <small>${items.length} 篇</small></div>
+    <div>${items.length ? items.map((r) => reflectionCard(r, { plain: true })).join('') : '<div class="card empty"><img class="empty-mascot mascot-click" src="/assets/mascots/cut/m12.png" alt="" />还没有公开的反思。</div>'}</div>`;
+  el.onclick = (e) => {
+    const zoom = e.target.closest('[data-zoom]');
+    if (zoom) showModal(`<img src="${esc(zoom.dataset.zoom)}" alt="配图" />`);
   };
 }
 
@@ -989,7 +1112,7 @@ function renderAuth(el, hint) {
 function renderChrome(active) {
   const ub = document.getElementById('userbox');
   if (state.me) {
-    ub.innerHTML = `<a class="user-chip" href="#/me" title="我的"><span class="avatar">${esc(state.me.nickname.slice(0, 1))}</span><span>${esc(state.me.nickname)}</span></a>
+    ub.innerHTML = `<a class="user-chip" href="#/me" title="我的">${avatarHtml(state.me)}<span>${esc(state.me.nickname)}</span></a>
       <button class="btn btn-ghost btn-sm" id="topLogout" type="button">退出</button>`;
     ub.querySelector('#topLogout').onclick = async () => {
       try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
@@ -1026,6 +1149,7 @@ async function render() {
     else if (view === 'capsules') await renderCapsules(el);
     else if (view === 'summaries') await renderSummaries(el);
     else if (view === 'me') await renderMe(el);
+    else if (/^user\/\d+$/.test(view)) await renderUser(el, Number(view.split('/')[1]));
     else if (view === 'auth') renderAuth(el);
     else { location.hash = '#/wall'; return; }
   } catch (err) {

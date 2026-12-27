@@ -102,8 +102,10 @@ CREATE TABLE IF NOT EXISTS phone_codes(
 CREATE INDEX IF NOT EXISTS idx_refl_public ON reflections(is_public, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_refl_user ON reflections(user_id, created_at DESC);
 `);
-/* 老库补字段：手机号 */
+/* 老库补字段：手机号 / 头像 / 个人简介 */
 try { db.exec('ALTER TABLE users ADD COLUMN phone TEXT'); } catch { /* 已有该字段 */ }
+try { db.exec('ALTER TABLE users ADD COLUMN avatar TEXT'); } catch { /* 已有该字段 */ }
+try { db.exec('ALTER TABLE users ADD COLUMN bio TEXT'); } catch { /* 已有该字段 */ }
 try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL'); } catch { /* ignore */ }
 
 /* ---------------- 常量 ---------------- */
@@ -179,7 +181,7 @@ function currentUser(req) {
   if (!token) return null;
   const s = db.prepare('SELECT user_id, expires_at FROM sessions WHERE token = ?').get(token);
   if (!s || s.expires_at < Date.now()) return null;
-  return db.prepare('SELECT id, username, nickname, phone, created_at FROM users WHERE id = ?').get(s.user_id) || null;
+  return db.prepare('SELECT id, username, nickname, phone, avatar, bio, created_at FROM users WHERE id = ?').get(s.user_id) || null;
 }
 function pad(n) { return String(n).padStart(2, '0'); }
 function dateKey(ts = Date.now()) { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -217,7 +219,7 @@ function createSession(res, userId) {
 }
 function publicUser(u) {
   if (!u) return null;
-  return { id: u.id, username: u.username, nickname: u.nickname, phone: u.phone ? maskPhone(u.phone) : null, createdAt: u.created_at };
+  return { id: u.id, username: u.username, nickname: u.nickname, phone: u.phone ? maskPhone(u.phone) : null, avatar: u.avatar || null, bio: u.bio || '', createdAt: u.created_at };
 }
 function maskPhone(p) { return p ? String(p).slice(0, 3) + '****' + String(p).slice(-4) : null; }
 const PHONE_RE = /^1[3-9]\d{9}$/;
@@ -261,7 +263,7 @@ function publicRef(r, meId) {
     createdAt: r.created_at,
     isPublic: !!r.is_public,
     isAnonymous: anon,
-    author: { nickname: anon ? (r.alias || '匿名旅人') : r.nickname, anonymous: anon },
+    author: { id: anon ? null : r.user_id, nickname: anon ? (r.alias || '匿名旅人') : r.nickname, avatar: anon ? null : (r.avatar || null), anonymous: anon },
     mine: !!meId && meId === r.user_id,
     lights: r.lights || 0,
     hugs: r.hugs || 0,
@@ -271,7 +273,7 @@ function publicRef(r, meId) {
   };
 }
 function queryReflections({ where = [], params = [], order = 'r.created_at DESC', limit = 60, meId = 0 } = {}) {
-  const sql = `SELECT r.*, u.nickname,
+  const sql = `SELECT r.*, u.nickname, u.avatar,
     (SELECT COUNT(*) FROM reactions x WHERE x.reflection_id=r.id AND x.type='light') AS lights,
     (SELECT COUNT(*) FROM reactions x WHERE x.reflection_id=r.id AND x.type='hug') AS hugs,
     (SELECT COUNT(*) FROM comments c WHERE c.reflection_id=r.id) AS comment_count,
@@ -404,7 +406,7 @@ async function handleApi(req, res, url) {
     const info = db.prepare('INSERT INTO users(username, nickname, phone, salt, hash, created_at) VALUES(?,?,?,?,?,?)').run(username, nickname, phone || null, salt, hash, Date.now());
     const uid = Number(info.lastInsertRowid);
     createSession(res, uid);
-    const u = db.prepare('SELECT id, username, nickname, phone, created_at FROM users WHERE id = ?').get(uid);
+    const u = db.prepare('SELECT id, username, nickname, phone, avatar, bio, created_at FROM users WHERE id = ?').get(uid);
     return json(res, 201, { user: publicUser(u) });
   }
   /* ---- 手机验证码：登录 / 找回密码 / 绑定手机号 ---- */
@@ -494,6 +496,43 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/me' && method === 'GET') return json(res, 200, { user: publicUser(me) });
 
+  /* ---- 个人资料：头像 / 昵称 / 基本情况 ---- */
+  if (p === '/api/me/profile' && method === 'POST') {
+    if (!me) return json(res, 401, { error: '请先登录' });
+    const body = await readBody(req);
+    let nickname = me.nickname;
+    if (body.nickname !== undefined) {
+      nickname = clampStr(body.nickname, 16);
+      if (!nickname) return json(res, 400, { error: '昵称不能为空' });
+    }
+    const bio = body.bio !== undefined ? clampStr(body.bio, 300) : (me.bio || '');
+    let avatar = me.avatar || null;
+    if (body.avatar !== undefined) {
+      if (body.avatar === '' || body.avatar === null) avatar = null;
+      else {
+        const saved = saveImages([body.avatar]);
+        if (!saved.length) return json(res, 400, { error: '头像图片格式不支持或太大，换一张试试' });
+        avatar = saved[0];
+      }
+    }
+    db.prepare('UPDATE users SET nickname = ?, bio = ?, avatar = ? WHERE id = ?').run(nickname, bio, avatar, me.id);
+    const u = db.prepare('SELECT id, username, nickname, phone, avatar, bio, created_at FROM users WHERE id = ?').get(me.id);
+    return json(res, 200, { user: publicUser(u) });
+  }
+
+  /* ---- 用户主页：公开资料 + 公开反思 ---- */
+  const userMatch = /^\/api\/users\/(\d+)$/.exec(p);
+  if (userMatch && method === 'GET') {
+    const uid = Number(userMatch[1]);
+    const u = db.prepare('SELECT id, nickname, avatar, bio, created_at FROM users WHERE id = ?').get(uid);
+    if (!u) return json(res, 404, { error: '这个用户不存在' });
+    const items = queryReflections({ where: ['r.user_id = ?', 'r.is_public = 1'], params: [uid], limit: 100, meId: me ? me.id : 0 });
+    return json(res, 200, {
+      user: { id: u.id, nickname: u.nickname, avatar: u.avatar || null, bio: u.bio || '', createdAt: u.created_at },
+      items,
+    });
+  }
+
   /* ---- 反思墙信息流 ---- */
   if (p === '/api/feed' && method === 'GET') {
     const period = url.searchParams.get('period');
@@ -527,7 +566,7 @@ async function handleApi(req, res, url) {
     const info = db.prepare(
       'INSERT INTO reflections(user_id, period, content, mood, tags, images, is_public, is_anonymous, alias, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)'
     ).run(me.id, period, content, mood, JSON.stringify(tags), JSON.stringify(images), isPublic, isAnonymous, alias, Date.now());
-    const row = db.prepare('SELECT r.*, u.nickname FROM reflections r JOIN users u ON u.id=r.user_id WHERE r.id = ?').get(Number(info.lastInsertRowid));
+    const row = db.prepare('SELECT r.*, u.nickname, u.avatar FROM reflections r JOIN users u ON u.id=r.user_id WHERE r.id = ?').get(Number(info.lastInsertRowid));
     return json(res, 201, { reflection: publicRef({ ...row, comment_count: 0 }, me.id) });
   }
 
@@ -546,10 +585,10 @@ async function handleApi(req, res, url) {
       if (!rows.length) return json(res, 404, { error: '这条反思不存在' });
       const ref = rows[0];
       if (!ref.isPublic && !ref.mine) return json(res, 403, { error: '这是一条私密反思' });
-      const comments = db.prepare('SELECT c.*, u.nickname FROM comments c JOIN users u ON u.id=c.user_id WHERE c.reflection_id = ? ORDER BY c.created_at ASC').all(id)
+      const comments = db.prepare('SELECT c.*, u.nickname, u.avatar FROM comments c JOIN users u ON u.id=c.user_id WHERE c.reflection_id = ? ORDER BY c.created_at ASC').all(id)
         .map((c) => ({
           id: c.id, content: c.content, createdAt: c.created_at, mine: !!me && me.id === c.user_id,
-          author: { nickname: c.is_anonymous ? (c.alias || '匿名旅人') : c.nickname, anonymous: !!c.is_anonymous },
+          author: { id: c.is_anonymous ? null : c.user_id, nickname: c.is_anonymous ? (c.alias || '匿名旅人') : c.nickname, avatar: c.is_anonymous ? null : (c.avatar || null), anonymous: !!c.is_anonymous },
         }));
       return json(res, 200, { reflection: ref, comments });
     }
@@ -595,7 +634,7 @@ async function handleApi(req, res, url) {
     return json(res, 201, {
       comment: {
         id: Number(info.lastInsertRowid), content, createdAt: Date.now(), mine: true,
-        author: { nickname: isAnonymous ? (alias || '匿名旅人') : me.nickname, anonymous: !!isAnonymous },
+        author: { id: isAnonymous ? null : me.id, nickname: isAnonymous ? (alias || '匿名旅人') : me.nickname, avatar: isAnonymous ? null : (me.avatar || null), anonymous: !!isAnonymous },
       },
     });
   }

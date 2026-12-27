@@ -358,6 +358,21 @@ img { max-width: 100%; display: block; }
 /* 我的 */
 .profile-head { display: flex; align-items: center; gap: 14px; }
 .avatar.lg { width: 54px; height: 54px; font-size: 22px; border-radius: 18px; }
+img.avatar, .avatar.img { object-fit: cover; border-radius: 50%; display: block; background: #fff; box-shadow: 0 2px 6px rgba(226, 122, 147, 0.18); }
+.ava-link { display: inline-flex; flex: none; border-radius: 50%; transition: transform 0.15s ease; }
+.ava-link:hover { transform: scale(1.08); }
+.author-link { color: inherit; text-decoration: none; }
+.author-link:hover { color: var(--pink-deep); text-decoration: underline; }
+.avatar-edit { position: relative; cursor: pointer; display: inline-flex; flex: none; }
+.avatar-cam {
+  position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; border: 1.5px solid var(--line-strong); display: grid; place-items: center;
+  font-size: 11px; box-shadow: 0 2px 6px rgba(226, 122, 147, 0.25);
+}
+.profile-form { margin-top: 16px; display: grid; gap: 6px; }
+.profile-form .input, .profile-form .textarea { width: 100%; }
+.profile-form .textarea { min-height: 84px; font-family: inherit; font-size: 14px; line-height: 1.7; }
+.user-bio { white-space: pre-wrap; line-height: 1.8; font-size: 14.5px; color: var(--ink-soft); margin-top: 12px; word-break: break-word; }
 
 /* toast / modal */
 .toast {
