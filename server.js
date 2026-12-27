@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,
   nickname TEXT NOT NULL,
+  phone TEXT,
   salt TEXT NOT NULL,
   hash TEXT NOT NULL,
   created_at INTEGER NOT NULL
@@ -89,9 +90,21 @@ CREATE TABLE IF NOT EXISTS capsules(
   opened_at INTEGER,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS phone_codes(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  code TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_refl_public ON reflections(is_public, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_refl_user ON reflections(user_id, created_at DESC);
 `);
+/* 老库补字段：手机号 */
+try { db.exec('ALTER TABLE users ADD COLUMN phone TEXT'); } catch { /* 已有该字段 */ }
+try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL'); } catch { /* ignore */ }
 
 /* ---------------- 常量 ---------------- */
 const MOODS = {
@@ -166,7 +179,7 @@ function currentUser(req) {
   if (!token) return null;
   const s = db.prepare('SELECT user_id, expires_at FROM sessions WHERE token = ?').get(token);
   if (!s || s.expires_at < Date.now()) return null;
-  return db.prepare('SELECT id, username, nickname, created_at FROM users WHERE id = ?').get(s.user_id) || null;
+  return db.prepare('SELECT id, username, nickname, phone, created_at FROM users WHERE id = ?').get(s.user_id) || null;
 }
 function pad(n) { return String(n).padStart(2, '0'); }
 function dateKey(ts = Date.now()) { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -202,7 +215,21 @@ function createSession(res, userId) {
   db.prepare('INSERT INTO sessions(token, user_id, expires_at) VALUES(?,?,?)').run(token, userId, Date.now() + 30 * 86400000);
   res.setHeader('Set-Cookie', `rw_token=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}`);
 }
-function publicUser(u) { return u ? { id: u.id, username: u.username, nickname: u.nickname, createdAt: u.created_at } : null; }
+function publicUser(u) {
+  if (!u) return null;
+  return { id: u.id, username: u.username, nickname: u.nickname, phone: u.phone ? maskPhone(u.phone) : null, createdAt: u.created_at };
+}
+function maskPhone(p) { return p ? String(p).slice(0, 3) + '****' + String(p).slice(-4) : null; }
+const PHONE_RE = /^1[3-9]\d{9}$/;
+function genPhoneCode() { return String(crypto.randomInt(0, 1000000)).padStart(6, '0'); }
+function verifyPhoneCode(phone, purpose, code) {
+  const row = db.prepare('SELECT * FROM phone_codes WHERE phone = ? AND purpose = ? AND used = 0 ORDER BY id DESC LIMIT 1').get(phone, purpose);
+  if (!row) return '请先获取验证码';
+  if (Date.now() > row.expires_at) return '验证码已过期，请重新获取';
+  if (String(row.code) !== String(code || '').trim()) return '验证码不对，请再检查一下';
+  db.prepare('UPDATE phone_codes SET used = 1 WHERE id = ?').run(row.id);
+  return null;
+}
 
 /* ---------------- 反思序列化 ---------------- */
 function saveImages(list) {
@@ -362,17 +389,90 @@ async function handleApi(req, res, url) {
     const username = clampStr(body.username, 20);
     const nickname = clampStr(body.nickname, 16) || username;
     const password = String(body.password || '');
+    const phone = clampStr(body.phone || '', 20).replace(/\s+/g, '');
     if (!/^[a-zA-Z0-9_\u4e00-\u9fa5]{2,20}$/.test(username)) return json(res, 400, { error: '用户名需为 2-20 位字母、数字、下划线或中文' });
     if (password.length < 6) return json(res, 400, { error: '密码至少 6 位' });
+    if (phone && !PHONE_RE.test(phone)) return json(res, 400, { error: '请输入正确的 11 位手机号' });
     const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
     if (exists) return json(res, 409, { error: '这个用户名已经被使用了' });
+    if (phone) {
+      const pe = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone);
+      if (pe) return json(res, 409, { error: '这个手机号已经被注册了' });
+    }
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = hashPassword(password, salt);
-    const info = db.prepare('INSERT INTO users(username, nickname, salt, hash, created_at) VALUES(?,?,?,?,?)').run(username, nickname, salt, hash, Date.now());
+    const info = db.prepare('INSERT INTO users(username, nickname, phone, salt, hash, created_at) VALUES(?,?,?,?,?,?)').run(username, nickname, phone || null, salt, hash, Date.now());
     const uid = Number(info.lastInsertRowid);
     createSession(res, uid);
-    const u = db.prepare('SELECT id, username, nickname, created_at FROM users WHERE id = ?').get(uid);
+    const u = db.prepare('SELECT id, username, nickname, phone, created_at FROM users WHERE id = ?').get(uid);
     return json(res, 201, { user: publicUser(u) });
+  }
+  /* ---- 手机验证码：登录 / 找回密码 / 绑定手机号 ---- */
+  if (p === '/api/auth/send-code' && method === 'POST') {
+    const body = await readBody(req);
+    const phone = clampStr(body.phone || '', 20).replace(/\s+/g, '');
+    const purpose = ['login', 'reset', 'bind'].includes(body.purpose) ? body.purpose : 'login';
+    if (!PHONE_RE.test(phone)) return json(res, 400, { error: '请输入正确的 11 位手机号' });
+    if (purpose === 'login' || purpose === 'reset') {
+      const owner = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone);
+      if (!owner) return json(res, 404, { error: purpose === 'login' ? '这个手机号还没有注册，请先注册并绑定手机号' : '这个手机号还没有绑定任何账号' });
+    }
+    const last = db.prepare('SELECT created_at FROM phone_codes WHERE phone = ? AND purpose = ? ORDER BY id DESC LIMIT 1').get(phone, purpose);
+    if (last && Date.now() - last.created_at < 60 * 1000) {
+      const wait = Math.ceil((60 * 1000 - (Date.now() - last.created_at)) / 1000);
+      return json(res, 429, { error: `发送太频繁，请 ${wait} 秒后再试` });
+    }
+    const code = genPhoneCode();
+    db.prepare('INSERT INTO phone_codes(phone, purpose, code, expires_at, created_at) VALUES(?,?,?,?,?)').run(phone, purpose, code, Date.now() + 10 * 60 * 1000, Date.now());
+    // 说明：尚未接入短信服务商，验证码直接返回给页面（演示模式）；接入短信后把 devCode 去掉即可
+    return json(res, 200, { ok: true, expiresIn: 600, demo: true, devCode: code });
+  }
+  if (p === '/api/auth/login-phone' && method === 'POST') {
+    const body = await readBody(req);
+    const phone = clampStr(body.phone || '', 20).replace(/\s+/g, '');
+    const code = String(body.code || '').trim();
+    if (!PHONE_RE.test(phone)) return json(res, 400, { error: '请输入正确的 11 位手机号' });
+    const u = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+    if (!u) return json(res, 404, { error: '这个手机号还没有注册' });
+    const err = verifyPhoneCode(phone, 'login', code);
+    if (err) return json(res, 400, { error: err });
+    createSession(res, u.id);
+    return json(res, 200, { user: publicUser(u) });
+  }
+  if (p === '/api/auth/reset-password' && method === 'POST') {
+    const body = await readBody(req);
+    const phone = clampStr(body.phone || '', 20).replace(/\s+/g, '');
+    const code = String(body.code || '').trim();
+    const username = clampStr(body.username || '', 20);
+    const password = String(body.password || '');
+    if (!PHONE_RE.test(phone)) return json(res, 400, { error: '请输入正确的 11 位手机号' });
+    if (!username) return json(res, 400, { error: '请输入你的账号（用户名）' });
+    if (password.length < 6) return json(res, 400, { error: '新密码至少 6 位' });
+    const u = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+    if (!u) return json(res, 404, { error: '这个手机号还没有绑定任何账号' });
+    if (u.username !== username) return json(res, 400, { error: '手机号和账号对不上，请检查用户名' });
+    const err = verifyPhoneCode(phone, 'reset', code);
+    if (err) return json(res, 400, { error: err });
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPassword(password, salt);
+    db.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(salt, hash, u.id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+    createSession(res, u.id);
+    return json(res, 200, { user: publicUser(u) });
+  }
+  if (p === '/api/auth/bind-phone' && method === 'POST') {
+    if (!me) return json(res, 401, { error: '请先登录' });
+    const body = await readBody(req);
+    const phone = clampStr(body.phone || '', 20).replace(/\s+/g, '');
+    const code = String(body.code || '').trim();
+    if (!PHONE_RE.test(phone)) return json(res, 400, { error: '请输入正确的 11 位手机号' });
+    const owner = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone);
+    if (owner && owner.id !== me.id) return json(res, 409, { error: '这个手机号已经绑定了其他账号' });
+    const err = verifyPhoneCode(phone, 'bind', code);
+    if (err) return json(res, 400, { error: err });
+    db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(phone, me.id);
+    const u = db.prepare('SELECT * FROM users WHERE id = ?').get(me.id);
+    return json(res, 200, { user: publicUser(u) });
   }
   if (p === '/api/auth/login' && method === 'POST') {
     const body = await readBody(req);

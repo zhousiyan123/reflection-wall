@@ -197,6 +197,7 @@ async function renderWall(el) {
           <div class="eyebrow">今日一题 · ${esc(feed.prompt.date)} · ${today.emoji} ${today.name} · ${today.color}日</div>
           <div class="prompt-q">${esc(feed.prompt.question)}</div>
           <a class="btn btn-sm" href="#/write">写下我的回答 →</a>
+          <img class="prompt-mascot" src="/assets/mascots/m3.png" alt="" />
         </div>
         <div class="filter-bar" style="margin-top:18px">
           <div class="filter-group">${filters.map(([k, l]) => `<span class="chip ${state.feedPeriod === k ? 'active' : ''}" data-action="filter-period" data-value="${k}">${l}</span>`).join('')}</div>
@@ -208,7 +209,7 @@ async function renderWall(el) {
         <div id="feedList">
           ${feed.items.length
             ? feed.items.map((r) => reflectionCard(r)).join('')
-            : '<div class="card empty"><div class="big">🌱</div>墙上还很安静，来写下第一篇公开反思吧。<br/><br/><a class="btn btn-accent btn-sm" href="#/write">写一笔</a></div>'}
+            : '<div class="card empty"><img class="empty-mascot" src="/assets/mascots/m9.png" alt="" />墙上还很安静，来写下第一篇公开反思吧。<br/><br/><a class="btn btn-accent btn-sm" href="#/write">写一笔</a></div>'}
         </div>
       </div>
       <aside class="wall-side">
@@ -221,6 +222,7 @@ async function renderWall(el) {
           <div class="eyebrow">反思小语 · ${today.name}</div>
           <p class="reflect-quote">「${today.quote}」</p>
           <p class="small muted" style="margin:6px 0 0">—— ${today.quoteFrom}</p>
+          <img class="note-mascot" src="/assets/mascots/m12.png" alt="" />
         </div>
         <div class="card">
           <div class="eyebrow">怎么玩</div>
@@ -383,6 +385,7 @@ async function renderWrite(el) {
           <button class="btn btn-accent btn-block" id="publishBtn" type="button" style="margin-top:12px">发布反思</button>
           <button class="btn btn-ghost btn-block btn-sm" id="clearBtn" type="button" style="margin-top:8px">清空重写</button>
           <p class="small muted" style="margin:12px 0 0">公开 + 匿名：大家只看到化名；公开：显示你的昵称；关闭公开：只有自己可见。</p>
+          <img class="side-mascot" src="/assets/mascots/m5.png" alt="" />
         </div>
       </div>
     </div>`;
@@ -772,6 +775,17 @@ async function renderMe(el) {
         <span class="chip static">公开 ${pub} 篇</span>
         <span class="chip static">私密 ${total - pub} 篇</span>
       </div>
+      ${state.me.phone
+        ? `<div class="small muted" style="margin-top:12px">📱 已绑定手机号 ${esc(state.me.phone)}（可用于找回密码和手机登录）</div>`
+        : `<div class="bind-box" style="margin-top:14px">
+            <div class="small muted" style="margin-bottom:8px">还没有绑定手机号，绑定后忘记密码也能找回来，还能用手机验证码登录。</div>
+            <div class="code-row">
+              <input class="input" id="bindPhone" inputmode="numeric" maxlength="11" placeholder="11 位手机号" />
+              <input class="input" id="bindCode" inputmode="numeric" maxlength="6" placeholder="验证码" style="max-width:110px" />
+              <button class="btn btn-ghost btn-sm" id="bindSend" type="button">获取验证码</button>
+              <button class="btn btn-sm" id="bindSubmit" type="button">绑定</button>
+            </div>
+          </div>`}
     </div>
     <div class="section-title">我的反思 <small>${total} 篇</small></div>
     <div>${items.length ? items.map((r) => reflectionCard(r, { plain: true })).join('') : '<div class="card empty"><div class="big">📓</div>还没有反思记录，去写下第一篇吧。<br/><br/><a class="btn btn-accent btn-sm" href="#/write">写一笔</a></div>'}</div>`;
@@ -783,6 +797,45 @@ async function renderMe(el) {
     location.hash = '#/wall';
     render();
   };
+  const bindSend = el.querySelector('#bindSend');
+  if (bindSend) {
+    bindSend.onclick = async () => {
+      const phoneInput = el.querySelector('#bindPhone');
+      const phone = (phoneInput.value || '').trim();
+      if (!/^1[3-9]\d{9}$/.test(phone)) { toast('请输入正确的 11 位手机号'); phoneInput.focus(); return; }
+      bindSend.disabled = true;
+      bindSend.textContent = '发送中…';
+      try {
+        const res = await api('/api/auth/send-code', { method: 'POST', body: { phone, purpose: 'bind' } });
+        if (res.demo && res.devCode) {
+          el.querySelector('#bindCode').value = res.devCode;
+          toast(`演示模式：验证码 ${res.devCode} 已自动填入`);
+        } else toast('验证码已发送');
+        let left = 60;
+        bindSend.textContent = left + ' 秒后重发';
+        const timer = setInterval(() => {
+          left--;
+          if (left <= 0) { clearInterval(timer); bindSend.disabled = false; bindSend.textContent = '重新获取'; }
+          else bindSend.textContent = left + ' 秒后重发';
+        }, 1000);
+      } catch (err) {
+        toast(err.message);
+        bindSend.disabled = false;
+        bindSend.textContent = '获取验证码';
+      }
+    };
+    el.querySelector('#bindSubmit').onclick = async () => {
+      const phone = (el.querySelector('#bindPhone').value || '').trim();
+      const code = (el.querySelector('#bindCode').value || '').trim();
+      if (!phone || !code) { toast('请填写手机号和验证码'); return; }
+      try {
+        const res = await api('/api/auth/bind-phone', { method: 'POST', body: { phone, code } });
+        state.me = res.user;
+        toast('手机号绑定成功');
+        render();
+      } catch (err) { toast(err.message); }
+    };
+  }
   el.onclick = async (e) => {
     const zoom = e.target.closest('[data-zoom]');
     if (zoom) { showModal(`<img src="${esc(zoom.dataset.zoom)}" alt="配图" />`); return; }
@@ -797,49 +850,132 @@ async function renderMe(el) {
   };
 }
 
-/* ---------------- 登录 / 注册 ---------------- */
+/* ---------------- 登录 / 注册 / 找回密码 ---------------- */
 function renderAuth(el, hint) {
   const mode = state.authMode || 'login';
+  const isPwdTab = mode === 'login' || mode === 'register';
+  const titles = { login: '欢迎回来', register: '在墙上留一个位置', phone: '手机验证码登录', forgot: '找回密码' };
+  const subs = {
+    login: hint || '记录、反思、被看见，也看见别人。',
+    register: '绑定手机号，忘记密码也能找回来。',
+    phone: '输入手机号，用验证码直接登录。',
+    forgot: '验证手机号后，重设你的密码。',
+  };
+  const codeRow = `
+    <div class="field">
+      <label class="field-label">短信验证码</label>
+      <div class="code-row">
+        <input class="input" name="code" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code" required />
+        <button class="btn btn-ghost btn-sm" id="sendCode" type="button">获取验证码</button>
+      </div>
+    </div>`;
   el.innerHTML = `
     <div class="auth-wrap">
       <div class="card">
+        <img class="auth-mascot" src="/assets/mascots/m4.png" alt="" />
         <div class="eyebrow" style="text-align:center">Reflection Wall</div>
-        <h2 style="font-family:var(--serif);text-align:center;margin:8px 0 4px;font-size:24px">${mode === 'login' ? '欢迎回来' : '在墙上留一个位置'}</h2>
-        <p class="small muted" style="text-align:center;margin:0 0 18px">${esc(hint || '记录、反思、被看见，也看见别人。')}</p>
-        <div class="auth-tabs">
-          <button type="button" class="${mode === 'login' ? 'active' : ''}" data-auth="login">登录</button>
+        <h2 style="font-family:var(--serif);text-align:center;margin:8px 0 4px;font-size:24px">${titles[mode]}</h2>
+        <p class="small muted" style="text-align:center;margin:0 0 18px">${esc(subs[mode] || '')}</p>
+        ${mode === 'forgot' ? '' : `<div class="auth-tabs">
+          <button type="button" class="${mode === 'login' ? 'active' : ''}" data-auth="login">密码登录</button>
+          <button type="button" class="${mode === 'phone' ? 'active' : ''}" data-auth="phone">手机登录</button>
           <button type="button" class="${mode === 'register' ? 'active' : ''}" data-auth="register">注册</button>
-        </div>
+        </div>`}
         <form id="authForm">
-          <div class="field"><label class="field-label">用户名</label><input class="input" name="username" autocomplete="username" placeholder="2-20 位字母、数字或中文" required /></div>
-          ${mode === 'register' ? '<div class="field"><label class="field-label">昵称（公开展示的名字）</label><input class="input" name="nickname" maxlength="16" placeholder="别人会这样称呼你" /></div>' : ''}
-          <div class="field"><label class="field-label">密码</label><input class="input" name="password" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="${mode === 'login' ? '输入密码' : '至少 6 位'}" required /></div>
-          <button class="btn btn-accent btn-block" type="submit">${mode === 'login' ? '登录' : '注册并开始'}</button>
+          ${mode === 'login' ? `
+            <div class="field"><label class="field-label">用户名</label><input class="input" name="username" autocomplete="username" placeholder="2-20 位字母、数字或中文" required /></div>
+            <div class="field"><label class="field-label">密码</label><input class="input" name="password" type="password" autocomplete="current-password" placeholder="输入密码" required /></div>
+            <div style="text-align:right;margin:-6px 0 12px"><button class="btn-link" type="button" data-auth="forgot">忘记密码？</button></div>
+            <button class="btn btn-accent btn-block" type="submit">登录</button>` : ''}
+          ${mode === 'register' ? `
+            <div class="field"><label class="field-label">用户名</label><input class="input" name="username" autocomplete="username" placeholder="2-20 位字母、数字或中文" required /></div>
+            <div class="field"><label class="field-label">昵称（公开展示的名字）</label><input class="input" name="nickname" maxlength="16" placeholder="别人会这样称呼你" /></div>
+            <div class="field"><label class="field-label">手机号（选填，用于找回密码和手机登录）</label><input class="input" name="phone" inputmode="numeric" maxlength="11" placeholder="11 位手机号" /></div>
+            <div class="field"><label class="field-label">密码</label><input class="input" name="password" type="password" autocomplete="new-password" placeholder="至少 6 位" required /></div>
+            <button class="btn btn-accent btn-block" type="submit">注册并开始</button>` : ''}
+          ${mode === 'phone' ? `
+            <div class="field"><label class="field-label">手机号</label><input class="input" name="phone" inputmode="numeric" maxlength="11" placeholder="注册时绑定的手机号" required /></div>
+            ${codeRow}
+            <button class="btn btn-accent btn-block" type="submit">验证码登录</button>
+            <p class="small muted" style="text-align:center;margin:12px 0 0">还没注册？<button class="btn-link" type="button" data-auth="register">先去注册</button></p>` : ''}
+          ${mode === 'forgot' ? `
+            <div class="field"><label class="field-label">手机号</label><input class="input" name="phone" inputmode="numeric" maxlength="11" placeholder="绑定过的 11 位手机号" required /></div>
+            ${codeRow}
+            <div class="field"><label class="field-label">账号（用户名）</label><input class="input" name="username" autocomplete="username" placeholder="你的用户名" required /></div>
+            <div class="field"><label class="field-label">新密码</label><input class="input" name="password" type="password" autocomplete="new-password" placeholder="至少 6 位" required /></div>
+            <div class="field"><label class="field-label">确认新密码</label><input class="input" name="password2" type="password" autocomplete="new-password" placeholder="再输一次新密码" required /></div>
+            <button class="btn btn-accent btn-block" type="submit">重置密码并登录</button>
+            <p class="small muted" style="text-align:center;margin:12px 0 0"><button class="btn-link" type="button" data-auth="login">← 返回密码登录</button></p>` : ''}
         </form>
-        <p class="small muted" style="text-align:center;margin:14px 0 0">发布时可以自由选择实名或匿名。</p>
+        <p class="small muted" style="text-align:center;margin:14px 0 0">${mode === 'forgot' ? '验证码 10 分钟内有效；当前未接入短信服务，验证码会直接显示并自动填入。' : '发布时可以自由选择实名或匿名。'}</p>
       </div>
     </div>`;
   el.querySelectorAll('[data-auth]').forEach((b) => {
     b.onclick = () => { state.authMode = b.dataset.auth; renderAuth(el, hint); };
   });
   const form = el.querySelector('#authForm');
+  const sendBtn = el.querySelector('#sendCode');
+  if (sendBtn) {
+    sendBtn.onclick = async () => {
+      const phoneInput = form.querySelector('[name="phone"]');
+      const phone = (phoneInput.value || '').trim();
+      if (!/^1[3-9]\d{9}$/.test(phone)) { toast('请输入正确的 11 位手机号'); phoneInput.focus(); return; }
+      sendBtn.disabled = true;
+      sendBtn.textContent = '发送中…';
+      try {
+        const res = await api('/api/auth/send-code', { method: 'POST', body: { phone, purpose: mode === 'forgot' ? 'reset' : 'login' } });
+        if (res.demo && res.devCode) {
+          const codeInput = form.querySelector('[name="code"]');
+          if (codeInput) codeInput.value = res.devCode;
+          toast(`演示模式：验证码 ${res.devCode} 已自动填入`);
+        } else {
+          toast('验证码已发送，请查收短信');
+        }
+        let left = 60;
+        sendBtn.textContent = left + ' 秒后重发';
+        const timer = setInterval(() => {
+          left--;
+          if (left <= 0) { clearInterval(timer); sendBtn.disabled = false; sendBtn.textContent = '重新获取'; }
+          else sendBtn.textContent = left + ' 秒后重发';
+        }, 1000);
+      } catch (err) {
+        toast(err.message);
+        sendBtn.disabled = false;
+        sendBtn.textContent = '获取验证码';
+      }
+    };
+  }
   form.onsubmit = async (e) => {
     e.preventDefault();
     const btn = form.querySelector('button[type="submit"]');
-    const payload = { username: form.username.value.trim(), password: form.password.value };
-    if (mode === 'register') payload.nickname = form.nickname.value.trim();
+    let payload;
+    let url;
+    if (mode === 'login') {
+      url = '/api/auth/login';
+      payload = { username: form.username.value.trim(), password: form.password.value };
+    } else if (mode === 'register') {
+      url = '/api/auth/register';
+      payload = { username: form.username.value.trim(), nickname: form.nickname.value.trim(), phone: form.phone.value.trim(), password: form.password.value };
+    } else if (mode === 'phone') {
+      url = '/api/auth/login-phone';
+      payload = { phone: form.phone.value.trim(), code: form.code.value.trim() };
+    } else {
+      if (form.password.value !== form.password2.value) { toast('两次输入的新密码不一致'); return; }
+      url = '/api/auth/reset-password';
+      payload = { phone: form.phone.value.trim(), code: form.code.value.trim(), username: form.username.value.trim(), password: form.password.value };
+    }
     btn.disabled = true;
     btn.textContent = '请稍候…';
     try {
-      const res = await api(mode === 'login' ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: payload });
+      const res = await api(url, { method: 'POST', body: payload });
       state.me = res.user;
-      toast(mode === 'login' ? `欢迎回来，${res.user.nickname}` : '欢迎来到反思墙');
+      toast(mode === 'register' ? '欢迎来到反思墙' : mode === 'forgot' ? '密码已重置，已帮你登录' : `欢迎回来，${res.user.nickname}`);
       if (location.hash === '#/wall') render();
       else location.hash = '#/wall';
     } catch (err) {
       toast(err.message);
       btn.disabled = false;
-      btn.textContent = mode === 'login' ? '登录' : '注册并开始';
+      btn.textContent = mode === 'login' ? '登录' : mode === 'register' ? '注册并开始' : mode === 'phone' ? '验证码登录' : '重置密码并登录';
     }
   };
 }

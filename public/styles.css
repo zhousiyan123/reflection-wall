@@ -61,6 +61,8 @@ html, body { margin: 0; padding: 0; }
 ::selection { background: var(--pink-soft); color: var(--pink-deep); }
 body {
   background:
+    repeating-linear-gradient(0deg, rgba(244, 167, 185, 0.07) 0 16px, transparent 16px 32px),
+    repeating-linear-gradient(90deg, rgba(244, 167, 185, 0.07) 0 16px, transparent 16px 32px),
     radial-gradient(rgba(226, 122, 147, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
     radial-gradient(640px 440px at 6% -8%, rgba(244, 167, 185, 0.30), transparent 62%),
     radial-gradient(560px 400px at 98% 2%, rgba(247, 214, 116, 0.30), transparent 60%),
@@ -81,7 +83,7 @@ input, textarea, select { font-family: inherit; font-size: 15px; color: var(--in
 img { max-width: 100%; display: block; }
 .hidden { display: none !important; }
 
-.app { max-width: 1080px; margin: 0 auto; padding: 0 20px 96px; }
+.app { max-width: 1080px; margin: 0 auto; padding: 0 20px 96px; position: relative; z-index: 1; }
 
 /* 顶栏 */
 .topbar {
@@ -411,6 +413,77 @@ img { max-width: 100%; display: block; }
 #view[data-page="summaries"] .section-title::before { background: var(--blue); }
 #view[data-page="me"] .section-title::before { background: var(--pink); }
 #view[data-page="write"] .section-title::before { background: var(--day-main); }
+
+/* 可爱背景装饰 + 卡通贴纸动画 */
+.bg-decor { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+@keyframes floaty { 0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); } 50% { transform: translateY(-10px) rotate(calc(var(--rot, 0deg) + 2deg)); } }
+@keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.7; } 50% { transform: scale(1.18) rotate(8deg); opacity: 1; } }
+@keyframes bob { 0%, 100% { transform: translateX(-50%) rotate(-4deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-2deg) translateY(-6px); } }
+.deco {
+  position: absolute; width: 88px; height: 88px; object-fit: cover; border-radius: 26px;
+  border: 3px solid #fff; box-shadow: 0 10px 24px rgba(226, 122, 147, 0.18);
+  opacity: 0.88; animation: floaty 6s ease-in-out infinite;
+}
+.deco.d1 { left: 1.4%; top: 22%; --rot: -6deg; width: 96px; height: 96px; animation-duration: 7s; }
+.deco.d2 { right: 1.2%; top: 15%; --rot: 5deg; animation-delay: -2s; }
+.deco.d3 { left: 1.2%; bottom: 12%; --rot: 4deg; animation-delay: -3.5s; width: 92px; height: 92px; }
+.deco.d4 { right: 1.4%; bottom: 16%; --rot: -5deg; width: 112px; height: 76px; animation-delay: -1s; }
+.deco.d5 { right: 5%; top: 47%; --rot: 7deg; width: 70px; height: 70px; animation-delay: -4.5s; opacity: 0.8; }
+.deco.d6 { left: 4.5%; top: 52%; --rot: -4deg; width: 86px; height: 52px; animation-delay: -2.5s; opacity: 0.82; }
+.deco-emoji { position: absolute; font-size: 26px; opacity: 0.8; animation: twinkle 3.6s ease-in-out infinite; filter: drop-shadow(0 3px 6px rgba(226, 122, 147, 0.18)); }
+.deco-emoji.e1 { left: 8%; top: 13%; }
+.deco-emoji.e2 { right: 11%; top: 9%; animation-delay: -1.2s; font-size: 34px; }
+.deco-emoji.e3 { left: 13%; bottom: 26%; animation-delay: -2s; font-size: 30px; }
+.deco-emoji.e4 { right: 8%; top: 61%; animation-delay: -0.6s; }
+.deco-emoji.e5 { left: 6%; top: 38%; animation-delay: -2.8s; }
+.deco-emoji.e6 { right: 10%; bottom: 8%; animation-delay: -1.7s; }
+
+/* 页面内卡通贴纸 */
+.auth-wrap .card { position: relative; margin-top: 36px; overflow: visible; padding-top: 48px; }
+.auth-mascot {
+  position: absolute; top: -36px; left: 50%; width: 72px; height: 72px; object-fit: cover;
+  border-radius: 22px; border: 3px solid #fff; box-shadow: 0 8px 20px rgba(226, 122, 147, 0.24);
+  transform: translateX(-50%) rotate(-4deg); animation: bob 4.2s ease-in-out infinite;
+}
+.prompt-mascot {
+  position: absolute; right: 14px; bottom: 14px; width: 64px; height: 64px; object-fit: cover;
+  border-radius: 18px; border: 2.5px solid #fff; box-shadow: 0 6px 14px rgba(226, 122, 147, 0.22);
+  --rot: 4deg; transform: rotate(4deg); animation: floaty 5s ease-in-out infinite; z-index: 1;
+}
+.prompt-card .row { padding-right: 78px; }
+.reflect-note { position: relative; }
+.note-mascot {
+  position: absolute; right: 12px; top: 12px; width: 50px; height: 50px; object-fit: cover;
+  border-radius: 15px; border: 2px solid #fff; box-shadow: 0 4px 10px rgba(226, 122, 147, 0.2);
+  --rot: -5deg; transform: rotate(-5deg); animation: floaty 5.5s ease-in-out infinite;
+}
+.reflect-note .eyebrow, .reflect-note .reflect-quote { padding-right: 56px; }
+.compose-side { position: relative; padding-bottom: 96px; }
+.side-mascot {
+  position: absolute; right: 16px; bottom: 14px; width: 64px; height: 64px; object-fit: cover;
+  border-radius: 18px; border: 2.5px solid #fff; box-shadow: 0 6px 14px rgba(226, 122, 147, 0.22);
+  --rot: 5deg; transform: rotate(5deg); animation: floaty 4.6s ease-in-out infinite;
+}
+.empty-mascot {
+  width: 126px; height: 92px; object-fit: cover; border-radius: 24px; margin: 0 auto 12px;
+  border: 3px solid #fff; box-shadow: 0 8px 20px rgba(226, 122, 147, 0.18); display: block;
+}
+
+/* 验证码 / 绑定手机号 */
+.code-row { display: flex; gap: 8px; align-items: center; }
+.code-row .input { flex: 1; min-width: 0; }
+.code-row .btn { white-space: nowrap; flex: none; }
+.bind-box { background: var(--bg); border-radius: 16px; padding: 12px 14px; border: 1px dashed var(--line-strong); }
+
+@media (max-width: 1180px) {
+  .deco.d1, .deco.d5, .deco.d6, .deco-emoji.e1, .deco-emoji.e5 { display: none; }
+}
+@media (max-width: 960px) {
+  .bg-decor { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deco, .deco-emoji, .auth-mascot, .prompt-mascot, .note-mascot, .side-mascot { animation: none !important; }
+}
 
 /* 响应式 */
 @media (max-width: 880px) {
