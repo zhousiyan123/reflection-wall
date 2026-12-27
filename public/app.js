@@ -133,9 +133,19 @@ function compressImage(file) {
 function avatarHtml(u, cls = '', size = 0) {
   const initial = esc(((u && u.nickname) || '匿').slice(0, 1));
   const style = size ? ` style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px"` : '';
-  if (u && u.avatar) return `<img class="avatar img ${cls}" src="${esc(u.avatar)}" alt=""${style} />`;
+  if (u && u.avatar) return `<img class="avatar img ${cls}" src="${esc(u.avatar)}" alt="" data-initial="${initial}"${style} />`;
   return `<div class="avatar ${cls}"${style}>${initial}</div>`;
 }
+/* 头像图片万一加载失败，自动退回首字头像，不出现空白圆圈 */
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.classList.contains('avatar')) return;
+  const div = document.createElement('div');
+  div.className = img.className.replace(/\bimg\b/g, '').replace(/\s+/g, ' ').trim();
+  div.textContent = img.dataset.initial || '匿';
+  if (img.getAttribute('style')) div.setAttribute('style', img.getAttribute('style'));
+  img.replaceWith(div);
+}, true);
 function compressAvatar(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

@@ -851,8 +851,9 @@ function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/') rel = '/index.html';
   const isUpload = rel.startsWith('/uploads/');
-  const base = isUpload ? DATA_DIR : PUBLIC_DIR;
-  const target = isUpload ? rel.slice('/uploads'.length) : rel;
+  const base = isUpload ? UPLOAD_DIR : PUBLIC_DIR;
+  /* /uploads/xxx 对应 UPLOAD_DIR/xxx（DATA_DIR/uploads/xxx），与 saveImages 写入位置保持一致 */
+  const target = isUpload ? rel.slice('/uploads/'.length) : rel;
   const filePath = path.normalize(path.join(base, target));
   if (filePath !== base && !filePath.startsWith(base + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.stat(filePath, (err, st) => {
