@@ -24,6 +24,22 @@ const TABS = [
 ];
 const BOTTOM_KEYS = ['wall', 'write', 'growth', 'capsules', 'me'];
 
+/* 每日主题色：周一粉 周二黄 周三蓝 周四绿 周五红 周六橙 周日淡彩混搭 */
+const WEEKDAYS = [
+  { key: 'sun', name: '周日', color: '淡彩混搭', emoji: '🌈', tip: '把这一周的五种颜色轻轻揉在一起，给日子收个尾。', quote: '吾日三省吾身。', quoteFrom: '论语' },
+  { key: 'mon', name: '周一', color: '粉色', emoji: '🌸', tip: '新的一周，从温柔地对待自己开始。', quote: '慢慢来，比较快。', quoteFrom: '日常自省' },
+  { key: 'tue', name: '周二', color: '黄色', emoji: '🌻', tip: '给今天一点明亮的小鼓励。', quote: '日拱一卒，功不唐捐。', quoteFrom: '胡适' },
+  { key: 'wed', name: '周三', color: '蓝色', emoji: '💙', tip: '走到一半啦，深呼吸，让心静下来。', quote: '心静即声淡，其间无古今。', quoteFrom: '白居易' },
+  { key: 'thu', name: '周四', color: '绿色', emoji: '🌿', tip: '像植物一样，悄悄生长一点点。', quote: '不积跬步，无以至千里。', quoteFrom: '荀子' },
+  { key: 'fri', name: '周五', color: '红色', emoji: '🍓', tip: '把这一周的热烈与勇敢记下来。', quote: '知不足，然后能自反也。', quoteFrom: '礼记' },
+  { key: 'sat', name: '周六', color: '橙色', emoji: '🍊', tip: '慢下来，收藏生活里的暖意。', quote: '静而后能安，安而后能虑。', quoteFrom: '大学' },
+];
+function dayInfo(input) {
+  const d = input ? new Date(input) : new Date();
+  const wd = Number.isNaN(d.getTime()) ? new Date().getDay() : d.getDay();
+  return Object.assign({ wd }, WEEKDAYS[wd]);
+}
+
 const state = {
   me: null,
   ai: false,
@@ -135,6 +151,7 @@ function commentsHtml(r, comments) {
 
 function reflectionCard(r, opts = {}) {
   const mood = r.mood && MOODS[r.mood] ? MOODS[r.mood] : null;
+  const wdInfo = dayInfo(r.createdAt);
   const showActions = r.isPublic && !opts.plain;
   const actions = [];
   if (showActions) {
@@ -143,7 +160,7 @@ function reflectionCard(r, opts = {}) {
     actions.push(`<button class="act-btn" data-action="comments" data-id="${r.id}">💬 回应${r.commentCount ? ' ' + r.commentCount : ''}</button>`);
   }
   if (r.mine && !opts.plain) actions.push(`<span class="spacer"></span><button class="act-btn danger" data-action="del-reflection" data-id="${r.id}">删除</button>`);
-  return `<article class="card reflection" data-ref="${r.id}">
+  return `<article class="card reflection" data-ref="${r.id}" data-wd="${wdInfo.wd}">
     <div class="ref-head">
       <div class="avatar ${r.isAnonymous ? 'gold' : ''}">${esc((r.author.nickname || '匿').slice(0, 1))}</div>
       <div class="ref-author">
@@ -151,6 +168,7 @@ function reflectionCard(r, opts = {}) {
         <div class="ref-meta">${fmtTime(r.createdAt)}${mood ? ' · ' + mood.emoji + ' ' + mood.label : ''}</div>
       </div>
       <span class="spacer"></span>
+      <span class="wd-chip">${wdInfo.emoji} ${wdInfo.name}</span>
       <span class="badge period-${r.period}">${PERIOD_LABEL[r.period]}</span>
     </div>
     <div class="ref-content">${esc(r.content)}</div>
@@ -163,6 +181,7 @@ function reflectionCard(r, opts = {}) {
 
 /* ---------------- 反思墙 ---------------- */
 async function renderWall(el) {
+  const today = dayInfo();
   const qs = new URLSearchParams();
   if (state.feedPeriod) qs.set('period', state.feedPeriod);
   qs.set('sort', state.feedSort);
@@ -175,7 +194,7 @@ async function renderWall(el) {
     <div class="wall-grid">
       <div class="wall-main">
         <div class="card prompt-card">
-          <div class="eyebrow">今日一题 · ${esc(feed.prompt.date)}</div>
+          <div class="eyebrow">今日一题 · ${esc(feed.prompt.date)} · ${today.emoji} ${today.name} · ${today.color}日</div>
           <div class="prompt-q">${esc(feed.prompt.question)}</div>
           <a class="btn btn-sm" href="#/write">写下我的回答 →</a>
         </div>
@@ -198,6 +217,11 @@ async function renderWall(el) {
           <p class="resonance-insight">${esc(reso.insight)}</p>
           ${reso.items.map((r) => `<div class="mini-ref"><span class="badge period-${r.period}">${PERIOD_LABEL[r.period]}</span> <span class="small muted">${esc(r.author.nickname)} · ${fmtTime(r.createdAt)}</span><p>${esc(r.content.slice(0, 70))}${r.content.length > 70 ? '…' : ''}</p></div>`).join('')}
         </div>` : ''}
+        <div class="card reflect-note">
+          <div class="eyebrow">反思小语 · ${today.name}</div>
+          <p class="reflect-quote">「${today.quote}」</p>
+          <p class="small muted" style="margin:6px 0 0">—— ${today.quoteFrom}</p>
+        </div>
         <div class="card">
           <div class="eyebrow">怎么玩</div>
           <p class="small muted" style="margin:8px 0 0">每天一小笔，每月一梳理，每年一总结。可以实名，也可以匿名；可以只给自己看，也可以贴到墙上，被陌生人的一句「抱抱」接住。</p>
@@ -295,6 +319,7 @@ function ensureCompose() {
 
 async function renderWrite(el) {
   if (!state.me) { renderAuth(el, '先登录，再开始写'); return; }
+  const today = dayInfo();
   const d = ensureCompose();
   const placeholders = {
     day: '今天发生了什么？哪个瞬间让你想停下来记一笔？',
@@ -302,9 +327,14 @@ async function renderWrite(el) {
     year: '这一年，你变成了一个怎样的人？哪些事改变了你？',
   };
   el.innerHTML = `
-    <div class="compose-grid">
+    <div class="compose-grid" data-wd="${today.wd}">
       <div>
-        <div class="card">
+        <div class="card compose-card">
+          <div class="day-ribbon">
+            <span class="day-badge">${today.emoji} ${today.name} · ${today.color}日</span>
+            <span class="day-tip">${today.tip}</span>
+          </div>
+          <div class="reflect-line">「${today.quote}」—— ${today.quoteFrom}</div>
           <div class="row-wrap" style="margin-bottom:14px">
             <span class="eyebrow" style="margin-right:4px">反思类型</span>
             ${['day', 'month', 'year'].map((p) => `<span class="chip ${d.period === p ? 'active' : ''}" data-period="${p}">${PERIOD_LABEL[p]}</span>`).join('')}
@@ -337,8 +367,8 @@ async function renderWrite(el) {
         </div>
       </div>
       <div>
-        <div class="card">
-          <div class="eyebrow">发布设置</div>
+        <div class="card compose-side">
+          <div class="eyebrow">发布设置 · ${today.name}</div>
           <div class="toggle-row">
             <div><div class="toggle-title">公开到反思墙</div><div class="toggle-desc">让陌生人看见，被点亮和抱抱</div></div>
             <label class="switch"><input type="checkbox" id="pubSwitch" ${d.isPublic !== false ? 'checked' : ''} /><span></span></label>
@@ -841,8 +871,10 @@ async function render() {
   const raw = location.hash.replace(/^#\/?/, '') || 'wall';
   const [viewPart] = raw.split('?');
   const view = viewPart || 'wall';
+  document.body.dataset.wd = String(new Date().getDay());
   renderChrome(view);
   const el = document.getElementById('view');
+  el.dataset.page = view;
   el.onclick = null;
   el.onsubmit = null;
   el.innerHTML = '<div class="loading">正在打开</div>';
