@@ -453,8 +453,6 @@ img.avatar, .avatar.img { object-fit: cover; border-radius: 50%; display: block;
 .deco.d4 { right: 1.2%; bottom: 15%; width: 132px; --rot: -3deg; animation-delay: -0.8s; }
 .deco.d5 { right: 5.2%; top: 46%; width: 76px; --rot: 6deg; animation-delay: -2.8s; opacity: 0.92; }
 .deco.d6 { left: 4.6%; top: 50%; width: 104px; --rot: -4deg; animation-delay: -1.8s; opacity: 0.94; }
-.deco.d7 { left: 12%; top: 8%; width: 72px; --rot: 5deg; animation-delay: -3.8s; opacity: 0.9; }
-.deco.d8 { right: 10%; top: 76%; width: 72px; --rot: -5deg; animation-delay: -0.4s; opacity: 0.9; }
 .deco-emoji { position: absolute; font-size: 26px; opacity: 0.8; animation: twinkle 3.6s ease-in-out infinite; filter: drop-shadow(0 3px 6px rgba(226, 122, 147, 0.18)); }
 .deco-emoji.e1 { left: 8%; top: 13%; }
 .deco-emoji.e2 { right: 11%; top: 9%; animation-delay: -1.2s; font-size: 34px; }
@@ -504,7 +502,7 @@ img.avatar, .avatar.img { object-fit: cover; border-radius: 50%; display: block;
 .bind-box { background: var(--bg); border-radius: 16px; padding: 12px 14px; border: 1px dashed var(--line-strong); }
 
 @media (max-width: 1180px) {
-  .deco.d1, .deco.d5, .deco.d6, .deco.d7, .deco.d8, .deco-emoji.e1, .deco-emoji.e5 { display: none; }
+  .deco.d1, .deco.d5, .deco.d6, .deco-emoji.e1, .deco-emoji.e5 { display: none; }
 }
 @media (max-width: 960px) {
   .bg-decor { display: none; }
