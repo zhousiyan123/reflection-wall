@@ -26,13 +26,13 @@ const BOTTOM_KEYS = ['wall', 'write', 'growth', 'capsules', 'me'];
 
 /* 每日主题色：周一粉 周二黄 周三蓝 周四绿 周五红 周六橙 周日淡彩混搭 */
 const WEEKDAYS = [
-  { key: 'sun', name: '周日', color: '淡彩混搭', emoji: '🌈', tip: '把这一周的五种颜色轻轻揉在一起，给日子收个尾。', quote: '吾日三省吾身。', quoteFrom: '论语' },
-  { key: 'mon', name: '周一', color: '粉色', emoji: '🌸', tip: '新的一周，从温柔地对待自己开始。', quote: '慢慢来，比较快。', quoteFrom: '日常自省' },
-  { key: 'tue', name: '周二', color: '黄色', emoji: '🌻', tip: '给今天一点明亮的小鼓励。', quote: '日拱一卒，功不唐捐。', quoteFrom: '胡适' },
-  { key: 'wed', name: '周三', color: '蓝色', emoji: '💙', tip: '走到一半啦，深呼吸，让心静下来。', quote: '心静即声淡，其间无古今。', quoteFrom: '白居易' },
-  { key: 'thu', name: '周四', color: '绿色', emoji: '🌿', tip: '像植物一样，悄悄生长一点点。', quote: '不积跬步，无以至千里。', quoteFrom: '荀子' },
-  { key: 'fri', name: '周五', color: '红色', emoji: '🍓', tip: '把这一周的热烈与勇敢记下来。', quote: '知不足，然后能自反也。', quoteFrom: '礼记' },
-  { key: 'sat', name: '周六', color: '橙色', emoji: '🍊', tip: '慢下来，收藏生活里的暖意。', quote: '静而后能安，安而后能虑。', quoteFrom: '大学' },
+  { key: 'sun', name: '周日', emoji: '🌈', tip: '把这一周的点滴轻轻收好，给日子收个尾。', quote: '吾日三省吾身。', quoteFrom: '论语' },
+  { key: 'mon', name: '周一', emoji: '🌸', tip: '新的一周，从温柔地对待自己开始。', quote: '慢慢来，比较快。', quoteFrom: '日常自省' },
+  { key: 'tue', name: '周二', emoji: '🌻', tip: '给今天一点明亮的小鼓励。', quote: '日拱一卒，功不唐捐。', quoteFrom: '胡适' },
+  { key: 'wed', name: '周三', emoji: '💙', tip: '走到一半啦，深呼吸，让心静下来。', quote: '心静即声淡，其间无古今。', quoteFrom: '白居易' },
+  { key: 'thu', name: '周四', emoji: '🌿', tip: '像植物一样，悄悄生长一点点。', quote: '不积跬步，无以至千里。', quoteFrom: '荀子' },
+  { key: 'fri', name: '周五', emoji: '🍓', tip: '把这一周的热烈与勇敢记下来。', quote: '知不足，然后能自反也。', quoteFrom: '礼记' },
+  { key: 'sat', name: '周六', emoji: '🍊', tip: '慢下来，收藏生活里的暖意。', quote: '静而后能安，安而后能虑。', quoteFrom: '大学' },
 ];
 function dayInfo(input) {
   const d = input ? new Date(input) : new Date();
@@ -194,7 +194,7 @@ async function renderWall(el) {
     <div class="wall-grid">
       <div class="wall-main">
         <div class="card prompt-card">
-          <div class="eyebrow">今日一题 · ${esc(feed.prompt.date)} · ${today.emoji} ${today.name} · ${today.color}日</div>
+          <div class="eyebrow">今日一题 · ${esc(feed.prompt.date)} · ${today.emoji} ${today.name}</div>
           <div class="prompt-q">${esc(feed.prompt.question)}</div>
           <a class="btn btn-sm" href="#/write">写下我的回答 →</a>
           <img class="prompt-mascot mascot-click" src="/assets/mascots/cut/m3.png" alt="" />
@@ -333,7 +333,7 @@ async function renderWrite(el) {
       <div>
         <div class="card compose-card">
           <div class="day-ribbon">
-            <span class="day-badge">${today.emoji} ${today.name} · ${today.color}日</span>
+            <span class="day-badge">${today.emoji} ${today.name}</span>
             <span class="day-tip">${today.tip}</span>
           </div>
           <div class="reflect-line">「${today.quote}」—— ${today.quoteFrom}</div>
@@ -354,7 +354,7 @@ async function renderWrite(el) {
             </div>
           </div>
           <div class="field">
-            <span class="field-label">标签（回车添加，最多 6 个）</span>
+            <span class="field-label">标签</span>
             <div class="tag-input-row">
               <input class="input" id="tagInput" placeholder="例如：工作、成长、关系" maxlength="12" />
               <button class="btn btn-ghost btn-sm" id="tagAdd" type="button">添加</button>
@@ -362,7 +362,7 @@ async function renderWrite(el) {
             <div class="tag-list" id="tagList"></div>
           </div>
           <div class="field">
-            <span class="field-label">配一张照片（可选，最多 4 张）</span>
+            <span class="field-label">配一张照片</span>
             <div class="upload-row" id="uploadRow"></div>
             <input type="file" id="photoInput" accept="image/*" multiple class="hidden" />
           </div>
@@ -415,11 +415,13 @@ async function renderWrite(el) {
   };
   const addTag = () => {
     const parts = tagInput.value.split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
+    let overflow = false;
     for (const p of parts) {
-      if (d.tags.length >= 6) break;
+      if (d.tags.length >= 10) { overflow = true; break; }
       const v = p.slice(0, 12);
       if (v && !d.tags.includes(v)) d.tags.push(v);
     }
+    if (overflow) toast('标签最多加 10 个哦');
     tagInput.value = '';
     renderTags();
   };
@@ -437,7 +439,7 @@ async function renderWrite(el) {
   const photoInput = el.querySelector('#photoInput');
   const renderUploads = () => {
     uploadRow.innerHTML = d.images.map((src, i) => `<div class="upload-thumb"><img src="${src}" alt="预览" /><button type="button" data-rmimg="${i}">×</button></div>`).join('')
-      + (d.images.length < 4 ? '<div class="upload-add" id="uploadAdd">＋<br/>添加照片</div>' : '');
+      + (d.images.length < 9 ? '<div class="upload-add" id="uploadAdd">＋<br/>添加照片</div>' : '');
     const add = uploadRow.querySelector('#uploadAdd');
     if (add) add.addEventListener('click', () => photoInput.click());
     uploadRow.querySelectorAll('[data-rmimg]').forEach((b) => b.addEventListener('click', () => {
@@ -447,7 +449,10 @@ async function renderWrite(el) {
   };
   renderUploads();
   photoInput.addEventListener('change', async () => {
-    const files = [...photoInput.files].slice(0, 4 - d.images.length);
+    const all = [...photoInput.files];
+    const room = 9 - d.images.length;
+    if (all.length > room) toast('最多只能选 9 张照片哦');
+    const files = all.slice(0, room);
     for (const f of files) {
       try { d.images.push(await compressImage(f)); } catch { toast('有一张图片读取失败，换一张试试'); }
     }

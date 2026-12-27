@@ -235,7 +235,7 @@ function verifyPhoneCode(phone, purpose, code) {
 function saveImages(list) {
   const out = [];
   if (!Array.isArray(list)) return out;
-  for (const item of list.slice(0, 4)) {
+  for (const item of list.slice(0, 9)) {
     const m = /^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/i.exec(String(item || ''));
     if (!m) continue;
     let ext = m[1].toLowerCase();
@@ -518,7 +518,7 @@ async function handleApi(req, res, url) {
     if (content.length < 2) return json(res, 400, { error: '至少写点什么吧（2 个字以上）' });
     const mood = body.mood && MOODS[body.mood] ? body.mood : null;
     const tags = Array.isArray(body.tags)
-      ? [...new Set(body.tags.map((t) => clampStr(t, 12)).filter(Boolean))].slice(0, 6)
+      ? [...new Set(body.tags.map((t) => clampStr(t, 12)).filter(Boolean))].slice(0, 10)
       : [];
     const images = saveImages(body.images);
     const isPublic = body.isPublic === false || body.isPublic === 0 ? 0 : 1;
