@@ -448,7 +448,7 @@ async function renderWrite(el) {
       box.innerHTML = `<div class="coach-box">
         <div class="row" style="justify-content:space-between"><span class="eyebrow">反思教练 · ${res.mode === 'ai' ? 'AI 生成' : '引导模式'}</span><button class="btn-link" id="closeCoach" type="button">收起</button></div>
         ${res.questions.map((q) => `<div class="coach-q"><button type="button" data-q="${esc(q)}">${esc(q)}</button></div>`).join('')}
-        <div class="small" style="color:#4a7c68;margin-top:6px">点一个问题，它会追加到你的反思里。</div>
+        <div class="small" style="color:#35735a;margin-top:6px">点一个问题，它会追加到你的反思里。</div>
       </div>`;
       box.querySelector('#closeCoach').addEventListener('click', () => { box.innerHTML = ''; });
       box.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
@@ -507,13 +507,13 @@ async function renderGrowth(el) {
   const xOf = (i) => padL + (n <= 1 ? 0 : (i / (n - 1)) * plotW);
   const valid = s.moodCurve.map((d, i) => ({ ...d, x: xOf(i), y: d.score == null ? null : yOf(d.score) })).filter((d) => d.y != null);
   const grid = [[4, '很好'], [3, '平静'], [2, '低落'], [1, '难受']].map(([v, l]) =>
-    `<line x1="${padL}" y1="${yOf(v)}" x2="${W - padR}" y2="${yOf(v)}" stroke="#eee5d9" stroke-width="1" /><text x="${padL - 8}" y="${yOf(v) + 4}" text-anchor="end" font-size="11" fill="#8c8074">${l}</text>`).join('');
+    `<line x1="${padL}" y1="${yOf(v)}" x2="${W - padR}" y2="${yOf(v)}" stroke="#f3e4da" stroke-width="1" /><text x="${padL - 8}" y="${yOf(v) + 4}" text-anchor="end" font-size="11" fill="#a3948c">${l}</text>`).join('');
   const first = s.moodCurve[0], last = s.moodCurve[n - 1];
-  const xLabels = `<text x="${padL}" y="${H - 6}" font-size="11" fill="#8c8074">${first.date.slice(5).replace('-', '.')}</text><text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="11" fill="#8c8074">${last.date.slice(5).replace('-', '.')}</text>`;
+  const xLabels = `<text x="${padL}" y="${H - 6}" font-size="11" fill="#a3948c">${first.date.slice(5).replace('-', '.')}</text><text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="11" fill="#a3948c">${last.date.slice(5).replace('-', '.')}</text>`;
   const chart = valid.length
     ? `<svg class="mood-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="最近30天情绪曲线">${grid}
-        <polyline points="${valid.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#c0603f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-        ${valid.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#c0603f"><title>${p.date} · ${p.score}</title></circle>`).join('')}
+        <polyline points="${valid.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#e27a93" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        ${valid.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#e27a93"><title>${p.date} · ${p.score}</title></circle>`).join('')}
         ${xLabels}</svg>`
     : '<div class="empty">最近 30 天还没有带情绪标签的反思。写一篇并选个情绪，曲线就会长出来。</div>';
   const maxTag = Math.max(1, ...s.tags.map((t) => t.count));
